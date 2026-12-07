@@ -1,0 +1,476 @@
+---
+/**
+ * 生活门 → 一本陈旧的册子，摆在画面正中，整本一页页翻过去。
+ * 左侧两枚书签：目录（日期—标题）与日历（有内容的日子画圈）。
+ * 页内仍是手账拼贴：手写标题、便签、和纸胶带贴住的照片与票根、干花与旧邮票。
+ */
+import { getCollection } from 'astro:content';
+import Dark from '../layouts/Dark.astro';
+import Page from '../components/book/Page.astro';
+import '../styles/book.css';
+import { typeLabel } from '../data/site';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft && data.room === 'life'))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const cjk = (s: string) => (s.match(/[\u4e00-\u9fff]/g) ?? []).length;
+const p2 = (n: number) => String(n).padStart(2, '0');
+const dot = (x: Date) => `${x.getFullYear()}.${p2(x.getMonth() + 1)}.${p2(x.getDate())}`;
+const iso = (x: Date) => `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`;
+
+const entries = posts.map((p, i) => ({
+  title: p.data.title,
+  subtitle: p.data.subtitle ?? '',
+  kicker: typeLabel[p.data.type],
+  date: dot(p.data.date),
+  iso: iso(p.data.date),
+  excerpt: p.data.excerpt ?? '',
+  tags: p.data.tags ?? [],
+  words: cjk(p.body ?? ''),
+  href: `/posts/${p.id}`,
+  folio: p2(i + 1),
+}));
+
+/** 跨页：扉页 → 每篇一跨页（最新在最前）→ 尾页 */
+const spreads = [
+  { left: { kind: 'front-l', side: 'l' }, right: { kind: 'front-r', side: 'r', n: entries.length } },
+  ...entries.map((e) => ({
+    left: { kind: 'entry-l', side: 'l', e },
+    right: { kind: 'entry-r', side: 'r', e },
+  })),
+  { left: { kind: 'end-l', side: 'l' }, right: { kind: 'end-r', side: 'r' } },
+];
+const blank = { kind: 'blank', side: 'l' };
+/** 窄屏摊不开跨页，改成一页一页翻 */
+const flat = spreads.flatMap((s) => [s.left, s.right]);
+
+/** 日期 → 第几跨页 */
+const byDay: Record<string, number> = {};
+entries.forEach((e, i) => { byDay[e.iso] = i + 1; });
+
+/** 日历月份：从最早一篇的那个月，排到当月 */
+const now = new Date();
+const stamp = (y: number, m: number) => y * 12 + m;
+const start = posts.length ? posts[posts.length - 1].data.date : now;
+const endPool = [now, ...(posts.length ? [posts[0].data.date] : [])];
+const end = endPool.reduce((a, b) => (a.valueOf() > b.valueOf() ? a : b));
+const months: { key: string; label: string; cells: ({ day: number; goto?: number } | null)[]; any: boolean }[] = [];
+for (let t = stamp(start.getFullYear(), start.getMonth()); t <= stamp(end.getFullYear(), end.getMonth()) && months.length < 60; t++) {
+  const y = Math.floor(t / 12), m = t % 12;
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const cells: ({ day: number; goto?: number } | null)[] = Array.from({ length: lead }, () => null);
+  let any = false;
+  for (let d = 1; d <= days; d++) {
+    const key = `${y}-${p2(m + 1)}-${p2(d)}`;
+    const g = byDay[key];
+    if (g !== undefined) any = true;
+    cells.push({ day: d, goto: g });
+  }
+  months.push({ key: `${y}-${p2(m + 1)}`, label: `${y} 年 ${m + 1} 月`, cells, any });
+}
+const newestKey = entries[0]?.iso.slice(0, 7);
+const foundMonth = months.findIndex((m) => m.key === newestKey);
+const calStart = foundMonth >= 0 ? foundMonth : Math.max(0, months.length - 1);
+---
+<Dark title="生活" back={{ href: '/', label: '回到门厅' }} scene="table">
+  <main class="stage">
+    <img class="desk-prop pen" src="/table/pen.webp" alt="" width="820" height="273" loading="lazy" />
+    <img class="desk-prop film" src="/table/film.webp" alt="" width="560" height="420" loading="lazy" />
+    <span class="desk-prop ring" aria-hidden="true" />
+
+    <div class="book-wrap">
+      <div class="ribbons">
+        <button type="button" class="ribbon rb-toc" data-open="toc"><span>目录</span></button>
+        <button type="button" class="ribbon rb-cal" data-open="cal"><span>日历</span></button>
+      </div>
+
+      <!-- 桌面：整本跨页 -->
+      <div class="book" data-book>
+        <span class="board" aria-hidden="true" />
+        <span class="edge edge-l" aria-hidden="true" />
+        <span class="edge edge-r" aria-hidden="true" />
+        <div class="base">
+          <div class="half paper"><Page p={spreads[0].left} /></div>
+          <div class="half paper blank" />
+        </div>
+        {spreads.map((s, i) => (
+          <div class="leaf" data-leaf={i}>
+            <div class="face front paper"><Page p={s.right} /></div>
+            <div class="face back paper"><Page p={spreads[i + 1]?.left ?? blank} /></div>
+          </div>
+        ))}
+        <button type="button" class="corner c-prev" data-step="-1" aria-label="上一页" />
+        <button type="button" class="corner c-next" data-step="1" aria-label="下一页" />
+      </div>
+
+      <!-- 窄屏：一页一页 -->
+      <div class="mbook" data-mbook>
+        <span class="board" aria-hidden="true" />
+        <span class="edge edge-r" aria-hidden="true" />
+        <div class="base"><div class="half paper blank" /></div>
+        {flat.map((p, i) => (
+          <div class="leaf" data-mleaf={i}>
+            <div class="face front paper"><Page p={p} /></div>
+            <div class="face back paper blank" />
+          </div>
+        ))}
+        <button type="button" class="corner c-prev" data-mstep="-1" aria-label="上一页" />
+        <button type="button" class="corner c-next" data-mstep="1" aria-label="下一页" />
+      </div>
+    </div>
+  </main>
+
+  <div class="book-bar" data-bar>
+    <button type="button" class="bb" data-step="-1">‹ 上一页</button>
+    <span class="bb-num"><b data-cur>01</b><i>/</i><em data-total>{p2(spreads.length)}</em></span>
+    <button type="button" class="bb" data-step="1">下一页 ›</button>
+  </div>
+
+  <div class="sheets" data-sheets hidden>
+    <div class="sheet-scrim" data-sheet-close />
+    <aside class="sheet paper" data-sheet="toc" hidden>
+      <div class="sheet-top">
+        <h2>目录</h2>
+        <button type="button" class="sheet-x" data-sheet-close aria-label="合上" />
+      </div>
+      <p class="sheet-sub">共 {entries.length} 篇 · 最新在最前</p>
+      <ol class="toc">
+        {entries.map((e, i) => (
+          <li>
+            <button type="button" data-goto={i + 1}>
+              <span class="toc-d">{e.iso}</span>
+              <span class="toc-t">{e.title}</span>
+              <span class="toc-f">{e.folio}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {entries.length === 0 && <p class="sheet-empty">还没有写下日子</p>}
+    </aside>
+
+    <aside class="sheet paper" data-sheet="cal" hidden>
+      <div class="sheet-top">
+        <h2>日历</h2>
+        <button type="button" class="sheet-x" data-sheet-close aria-label="合上" />
+      </div>
+      <div class="cal-nav">
+        <button type="button" data-mon="-1" aria-label="上个月">‹</button>
+        <b data-mon-label>{months[calStart]?.label}</b>
+        <button type="button" data-mon="1" aria-label="下个月">›</button>
+      </div>
+      <div class="cal-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      {months.map((m, i) => (
+        <div class="cal-grid" data-grid={m.key} data-label={m.label} hidden={i !== calStart}>
+          {m.cells.map((c) =>
+            c === null ? <span class="cal-pad" /> : c.goto !== undefined ? (
+              <button type="button" class="cal-day has" data-goto={c.goto} aria-label={`${m.key}-${p2(c.day)} 有记录`}>
+                <i>{c.day}</i>
+                <svg class="cal-ring" viewBox="0 0 44 44" aria-hidden="true">
+                  <path d="M30 7C16 3 5 11 5 22c0 11 11 17 22 14 10-3 13-14 7-22-3-4-7-6-11-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+              </button>
+            ) : <span class="cal-day"><i>{c.day}</i></span>
+          )}
+        </div>
+      ))}
+      <p class="cal-empty" data-cal-empty hidden>这个月没有记录</p>
+      <p class="sheet-sub cal-tip">画圈的日子写了东西，点一下就翻过去</p>
+    </aside>
+  </div>
+
+  <div class="pick" data-pick-layer hidden>
+    <div class="pick-scrim" data-pick-close />
+    <div class="pick-stage">
+      <div class="pick-obj" data-pick-obj />
+      <aside class="pick-card" data-pick-card>
+        <p class="pc-kicker" data-pc="kicker" />
+        <h2 class="pc-title" data-pc="title" />
+        <p class="pc-sub" data-pc="sub" />
+        <p class="pc-ex" data-pc="ex" />
+        <ul class="pc-tags" data-pc="tags" />
+        <a class="pc-link" data-pc="link" href="/archive">读全文 →</a>
+        <button type="button" class="pc-back" data-pick-close>放回册子</button>
+      </aside>
+    </div>
+  </div>
+</Dark>
+
+<script>
+  const mq = matchMedia('(max-width: 900px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DUR = reduced ? 0 : 780;
+  const STAG = reduced ? 0 : 90;
+
+  const leaves = [...document.querySelectorAll<HTMLElement>('[data-leaf]')];
+  const mleaves = [...document.querySelectorAll<HTMLElement>('[data-mleaf]')];
+  const N = leaves.length;
+  const M = mleaves.length;
+  let cur = 0;
+  let mcur = 0;
+  let settle = 0;
+
+  const bar = document.querySelector<HTMLElement>('[data-bar]');
+  const curEl = document.querySelector<HTMLElement>('[data-cur]');
+  const totalEl = document.querySelector<HTMLElement>('[data-total]');
+  if (bar) document.body.appendChild(bar);
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  function updateBar() {
+    const mobile = mq.matches;
+    if (curEl) curEl.textContent = pad((mobile ? mcur : cur) + 1);
+    if (totalEl) totalEl.textContent = pad(mobile ? M : N);
+    const atStart = mobile ? mcur === 0 : cur === 0;
+    const atEnd = mobile ? mcur >= M - 1 : cur >= N - 1;
+    document.querySelectorAll<HTMLButtonElement>('[data-step="-1"], [data-mstep="-1"]').forEach((b) => { b.disabled = atStart; });
+    document.querySelectorAll<HTMLButtonElement>('[data-step="1"], [data-mstep="1"]').forEach((b) => { b.disabled = atEnd; });
+    document.querySelector('.book')?.classList.toggle('at-start', cur === 0);
+    document.querySelector('.book')?.classList.toggle('at-end', cur >= N - 1);
+    document.querySelector('.mbook')?.classList.toggle('at-start', mcur === 0);
+    document.querySelector('.mbook')?.classList.toggle('at-end', mcur >= M - 1);
+  }
+
+  /** 翻动中的那片要压在最上面，落定后再按堆叠顺序排回去 */
+  function paint(list: HTMLElement[], now: number, before: number) {
+    const total = list.length;
+    const moved: number[] = [];
+    list.forEach((el, i) => {
+      const flip = i < now;
+      if (flip !== i < before) moved.push(i);
+      el.classList.toggle('flip', flip);
+    });
+    const order = now > before ? moved : moved.slice().reverse();
+    const rest = (el: HTMLElement, i: number) => {
+      el.style.transitionDelay = '0ms';
+      el.style.zIndex = String(i < now ? i + 1 : total - i);
+    };
+    list.forEach((el, i) => {
+      const k = order.indexOf(i);
+      if (k < 0) { rest(el, i); return; }
+      el.style.transitionDelay = `${Math.min(k, 6) * STAG}ms`;
+      el.style.zIndex = String(200 - k);
+    });
+    clearTimeout(settle);
+    settle = window.setTimeout(() => list.forEach(rest), DUR + Math.min(order.length, 6) * STAG + 60);
+  }
+
+  function goSpread(next: number) {
+    const to = Math.max(0, Math.min(N - 1, next));
+    if (to === cur) return;
+    const before = cur;
+    cur = to;
+    mcur = cur * 2;
+    paint(leaves, cur, before);
+    paint(mleaves, mcur, Math.floor(before * 2));
+    updateBar();
+  }
+  function goPage(next: number) {
+    const to = Math.max(0, Math.min(M - 1, next));
+    if (to === mcur) return;
+    const before = mcur;
+    mcur = to;
+    cur = Math.floor(mcur / 2);
+    paint(mleaves, mcur, before);
+    paint(leaves, cur, Math.floor(before / 2));
+    updateBar();
+  }
+  const step = (d: number) => (mq.matches ? goPage(mcur + d) : goSpread(cur + d));
+
+  paint(leaves, 0, 0);
+  paint(mleaves, 0, 0);
+  updateBar();
+  mq.addEventListener('change', updateBar);
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    const s = t.closest<HTMLElement>('[data-step]');
+    if (s && !s.hasAttribute('disabled')) { step(Number(s.dataset.step)); return; }
+    const ms = t.closest<HTMLElement>('[data-mstep]');
+    if (ms) { goPage(mcur + Number(ms.dataset.mstep)); return; }
+    const g = t.closest<HTMLElement>('[data-goto]');
+    if (g) {
+      const idx = Number(g.dataset.goto);
+      closeSheet();
+      if (mq.matches) goPage(idx * 2); else goSpread(idx);
+    }
+  });
+
+  addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowRight') step(1);
+    else if (ev.key === 'ArrowLeft') step(-1);
+  });
+
+  // 触屏横扫翻页
+  for (const el of document.querySelectorAll<HTMLElement>('[data-book], [data-mbook]')) {
+    let x0 = 0, y0 = 0, on = false;
+    el.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      x0 = t.clientX; y0 = t.clientY; on = true;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (!on) return;
+      on = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+  /* ── 书签：目录 / 日历 ── */
+  const sheets = document.querySelector<HTMLElement>('[data-sheets]');
+  if (sheets) document.body.appendChild(sheets);
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-sheet]')];
+  const grids = [...document.querySelectorAll<HTMLElement>('[data-grid]')];
+  const monLabel = document.querySelector<HTMLElement>('[data-mon-label]');
+  const calEmpty = document.querySelector<HTMLElement>('[data-cal-empty]');
+  const anyFlags = grids.map((g) => g.querySelector('.has') !== null);
+  let mon = grids.findIndex((g) => !g.hidden);
+  if (mon < 0) mon = Math.max(0, grids.length - 1);
+  let opened = '';
+
+  function showMonth(i: number) {
+    mon = Math.max(0, Math.min(grids.length - 1, i));
+    grids.forEach((g, k) => { g.hidden = k !== mon; });
+    if (monLabel) monLabel.textContent = grids[mon]?.dataset.label ?? '';
+    if (calEmpty) calEmpty.hidden = anyFlags[mon] ?? true;
+    const prev = document.querySelector<HTMLButtonElement>('[data-mon="-1"]');
+    const next = document.querySelector<HTMLButtonElement>('[data-mon="1"]');
+    if (prev) prev.disabled = mon === 0;
+    if (next) next.disabled = mon >= grids.length - 1;
+  }
+  showMonth(mon);
+
+  function openSheet(kind: string) {
+    if (!sheets) return;
+    opened = kind;
+    panels.forEach((p) => { p.hidden = p.dataset.sheet !== kind; });
+    sheets.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(() => sheets.classList.add('on'));
+    setTimeout(() => panels.find((p) => p.dataset.sheet === kind)?.querySelector<HTMLElement>('button:not([disabled])')?.focus(), reduced ? 0 : 260);
+  }
+  function closeSheet() {
+    if (!sheets || sheets.hidden) return;
+    opened = '';
+    sheets.classList.remove('on');
+    setTimeout(() => {
+      sheets.hidden = true;
+      document.documentElement.style.overflow = '';
+    }, reduced ? 0 : 280);
+  }
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    const o = t.closest<HTMLElement>('[data-open]');
+    if (o) { openSheet(o.dataset.open ?? 'toc'); return; }
+    if (t.closest('[data-sheet-close]')) { closeSheet(); return; }
+    const m = t.closest<HTMLElement>('[data-mon]');
+    if (m) showMonth(mon + Number(m.dataset.mon));
+  });
+  addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && opened) closeSheet(); });
+
+  /* ── 把照片从页面上拿起来 ── */
+  const layer = document.querySelector<HTMLElement>('[data-pick-layer]');
+  const host = document.querySelector<HTMLElement>('[data-pick-obj]');
+  const card = document.querySelector<HTMLElement>('[data-pick-card]');
+  if (layer) document.body.appendChild(layer);
+
+  if (layer && host && card) {
+    let source: HTMLElement | null = null;
+    let busy = false;
+
+    const fill = (raw: string) => {
+      const e = JSON.parse(raw);
+      const set = (k: string, v: string) => {
+        const el = card.querySelector<HTMLElement>(`[data-pc="${k}"]`);
+        if (el) el.textContent = v;
+      };
+      set('kicker', `${e.kicker} · ${e.date}`);
+      set('title', e.title);
+      set('sub', e.subtitle);
+      set('ex', e.excerpt);
+      const tags = card.querySelector<HTMLElement>('[data-pc="tags"]');
+      if (tags) {
+        tags.textContent = '';
+        for (const t of e.tags as string[]) {
+          const li = document.createElement('li');
+          li.textContent = t;
+          tags.appendChild(li);
+        }
+      }
+      const link = card.querySelector<HTMLAnchorElement>('[data-pc="link"]');
+      if (link) link.href = e.href;
+      const sub = card.querySelector<HTMLElement>('[data-pc="sub"]');
+      if (sub) sub.hidden = !e.subtitle;
+    };
+
+    const open = (obj: HTMLElement) => {
+      if (busy) return;
+      const pg = obj.closest<HTMLElement>('[data-entry]');
+      if (!pg) return;
+      busy = true;
+      source = obj;
+      fill(pg.dataset.entry ?? '{}');
+      const from = obj.getBoundingClientRect();
+      layer!.hidden = false;
+      host!.textContent = '';
+      const clone = obj.cloneNode(true) as HTMLElement;
+      clone.removeAttribute('style');
+      clone.removeAttribute('data-pick');
+      clone.classList.remove('lifted', 'p1', 'p2');
+      host!.appendChild(clone);
+      document.documentElement.style.overflow = 'hidden';
+      obj.classList.add('lifted');
+      if (!reduced) {
+        const to = host!.getBoundingClientRect();
+        host!.style.transformOrigin = 'top left';
+        host!.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
+        host!.style.opacity = '0.55';
+        requestAnimationFrame(() => {
+          host!.style.transform = 'none';
+          host!.style.opacity = '1';
+          layer!.classList.add('on');
+        });
+      } else {
+        layer!.classList.add('on');
+      }
+      setTimeout(() => {
+        card!.querySelector<HTMLAnchorElement>('[data-pc="link"]')?.focus();
+        busy = false;
+      }, reduced ? 0 : 440);
+    };
+
+    const close = () => {
+      if (busy || layer!.hidden) return;
+      busy = true;
+      const obj = source;
+      layer!.classList.remove('on');
+      if (obj && !reduced) {
+        const from = obj.getBoundingClientRect();
+        const to = host!.getBoundingClientRect();
+        host!.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
+        host!.style.opacity = '0.4';
+      }
+      setTimeout(() => {
+        layer!.hidden = true;
+        host!.textContent = '';
+        host!.style.transform = '';
+        host!.style.opacity = '';
+        if (!opened) document.documentElement.style.overflow = '';
+        obj?.classList.remove('lifted');
+        obj?.focus();
+        source = null;
+        busy = false;
+      }, reduced ? 0 : 380);
+    };
+
+    document.addEventListener('click', (ev) => {
+      const t = ev.target as HTMLElement;
+      const obj = t.closest<HTMLElement>('[data-pick]');
+      if (obj) { open(obj); return; }
+      if (t.closest('[data-pick-close]') || t.closest('[data-pick-obj]')) close();
+    });
+    addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
+  }
+</script>

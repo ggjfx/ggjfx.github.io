@@ -1,0 +1,150 @@
+/* 设计令牌 —— 全站唯一改样式的地方，禁止在组件里写死色值 */
+
+:root {
+  /* ── 暗调：门厅 / 履历墙 / 螺旋书房 ── */
+  --void: #0e0c0a;
+  --ink: #ede7da;
+  --muted: #8a8175;
+  --gold: #c9a227;
+  --page: #e8e2d4;
+
+  /* 书脊布色 */
+  --cloth-indigo: #1b2a44;
+  --cloth-umber: #4a2e1c;
+  --cloth-moss: #1f3a32;
+
+  /* 门缝光 */
+  --light-me: #c9a227;
+  --light-writing: #6e93c9;
+  --light-life: #7fa886;
+
+  /* 履历墙纸张：纸上墨色与各类纸的底色 */
+  --paper-ink: #2a2620;
+  --paper-ink-strong: #1a1a1a;
+  --paper-muted: #5a544c;
+  --paper-kicker: #6e5216;
+  --paper-photo: #171310;
+  --paper-chip: #f3eee2;
+  --paper-polaroid: #f4f0e6;
+  --paper-ticket: #efe7d2;
+  --envelope-body: #e2d8c0;
+  --envelope-flap: #d4c9ad;
+  --envelope-letter: #f6f2e8;
+
+  /* 手账：中性笔墨色与便签纸 */
+  --hand-ink: #2f3a44;
+  --hand-ink-strong: #22282e;
+  --hand-note: #efe6cc;
+
+  /* ── 亮调：阅读页 ── */
+  --paper: #faf8f4;
+  --surface: #ffffff;
+  --ink-paper: #1a1a1a;
+  --muted-paper: #6b6660;
+  --line: #e5e0d8;
+
+  /* 栏目文字色。赭橙必须用加深版：原 #B5651D 对比度仅 4.09，不达 AA */
+  --accent-tech: #2c4a7c;
+  --accent-gear: #9a5314;
+  --accent-life: #4a6b4f;
+  --warn: #a33a2a;
+
+  /* ── 字体 ── */
+  --font-serif: 'Noto Serif SC', Georgia, '宋体', serif;
+  --font-sans: 'Noto Sans SC', system-ui, '微软雅黑', sans-serif;
+  --font-hand: 'Long Cang', 'Noto Serif SC', cursive;
+  --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+
+  /* ── 字号阶梯（桌面） ── */
+  --fs-hero: 2.5rem;      /* 40 首页精选 */
+  --fs-h1: 3rem;          /* 48 文章大标题 */
+  --fs-h2: 2rem;          /* 32 */
+  --fs-h3: 1.5rem;        /* 24 */
+  --fs-card: 1.25rem;     /* 20 卡片/书名 */
+  --fs-body: 1.0625rem;   /* 17 */
+  --fs-small: 0.9375rem;  /* 15 */
+  --fs-meta: 0.8125rem;   /* 13 */
+  --fs-tiny: 0.75rem;     /* 12 */
+  --lh-body: 1.8;
+
+  /* ── 间距刻度：只允许这些值 ── */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+  --s10: 128px;
+
+  /* ── 栅格 ── */
+  --w-container: 1200px;
+  --w-prose: 720px;
+  --w-wall: 1000px;
+  --gutter: 64px;
+
+  /* ── 螺旋几何（由 helix.ts 覆写，这里是默认值） ── */
+  --helix-radius: 420px;
+  --helix-angle: 40deg;
+  --helix-rise: 84px;
+  /* 书：写实书封照片，高 = 宽 × 4/3（照片 800×1067），高度随视口 */
+  --book-h: clamp(320px, 40vh, 500px);
+  --book-w: calc(var(--book-h) * 0.75);
+
+  /* ── 门厅：写实门框素材（960×1619，宽高比 0.593），尺寸以门高推导 ── */
+  --floor-h: 17vh;
+  --door-h: min(clamp(300px, 50vh, 640px), calc((100vw - 300px) / 2.05));
+  --door-w: calc(var(--door-h) * 0.5843);
+  --door-gap: clamp(36px, 4.6vw, 104px);
+
+  /* ── 动效 ── */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-switch: 620ms;
+  --t-hover: 320ms;
+  --t-fast: 150ms;
+  --t-door: 900ms;
+}
+
+@media (max-width: 1199px) {
+  :root { --gutter: 40px; }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --gutter: 20px;
+    --fs-hero: 1.625rem;
+    --fs-h1: 1.875rem;
+    --fs-h2: 1.5rem;
+    --fs-h3: 1.25rem;
+    --fs-card: 1.125rem;
+    --fs-body: 1rem;
+    --book-h: 300px;
+    --book-w: 225px;
+    --helix-radius: 260px;
+    --helix-angle: 32deg;
+    --helix-rise: 60px;
+    --door-gap: 28px;
+    --floor-h: 120px;
+    --door-h: 340px;
+  }
+}
+
+/* 减弱动效：全站降级，功能不减 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-switch: 0ms;
+    --t-hover: 0ms;
+    --t-fast: 0ms;
+    --t-door: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

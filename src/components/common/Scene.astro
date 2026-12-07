@@ -1,0 +1,10 @@
+---
+// 暗调场景层：报纸墙 / 顶光 / 地面 / 暗角 / 噪点。
+// 合并为单一组件，避免五个组件各渲染一层 fixed。
+// 门厅通过 body.scene-hall 提亮墙面与顶光（见 dark.css）。
+---
+<div class="scene-bg" aria-hidden="true"></div>
+<div class="scene-sidelight" aria-hidden="true"></div>
+<div class="scene-floor" aria-hidden="true"><i class="baseboard"></i></div>
+<div class="scene-vignette" aria-hidden="true"></div>
+<div class="scene-noise" aria-hidden="true"></div>

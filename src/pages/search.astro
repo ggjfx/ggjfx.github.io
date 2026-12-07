@@ -1,0 +1,15 @@
+---
+import Dark from '../layouts/Dark.astro';
+---
+<Dark title="搜索" back={{ href: '/', label: '回到门厅' }}>
+  <main class="wrap">
+    <h1>搜索</h1>
+    <p class="note">Pagefind 索引在 M6 接入。</p>
+  </main>
+</Dark>
+
+<style>
+  .wrap { max-width: 800px; margin: 0 auto; padding: 140px var(--gutter) var(--s9); }
+  h1 { font-size: var(--fs-h1); margin-bottom: var(--s5); }
+  .note { color: var(--muted); font-size: var(--fs-small); }
+</style>

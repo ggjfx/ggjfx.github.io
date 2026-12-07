@@ -1,0 +1,26 @@
+---
+import { site } from '../../data/site';
+interface Props { back?: { href: string; label: string } }
+const { back } = Astro.props;
+---
+<div class="dark-topbar">
+  <div class="topbar-left">
+    <a href="/" class="sitemark">{site.name}</a>
+    <button class="icon-btn" data-drawer-open aria-label="打开菜单" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M3 7h18M3 12h18M3 17h18" />
+      </svg>
+    </button>
+    {back && <a href={back.href} class="backlink">← {back.label}</a>}
+  </div>
+</div>
+
+<style>
+  .backlink {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+    transition: color var(--t-fast) ease;
+    margin-left: var(--s3);
+  }
+  .backlink:hover { color: var(--gold); }
+</style>

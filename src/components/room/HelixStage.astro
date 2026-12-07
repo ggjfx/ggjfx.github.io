@@ -1,0 +1,401 @@
+---
+import Book from '../book/Book.astro';
+import { helixConfig, slotPose, slotTransform } from '../../lib/helix';
+
+export interface BookItem {
+  title: string;
+  type: string;
+  year: number | string;
+  words: number;
+  href: string;
+  date: string;
+  excerpt: string;
+  blank: boolean;
+}
+interface Props { books: BookItem[]; roomLabel: string; initial?: number }
+const { books, roomLabel, initial: initialProp } = Astro.props;
+
+const cfg = helixConfig(books.length);
+// 默认聚焦最新的一本
+const lastReal = books.reduce((acc, b, i) => (b.blank ? acc : i), 0);
+const initial = initialProp ?? lastReal;
+
+const poses = books.map((_, i) => {
+  const p = slotPose(i - initial, cfg.angleStep);
+  return { transform: slotTransform(p), z: 1000 + Math.round(p.depth * 100) };
+});
+
+// 书封颜色：三色随机搭配，不再跟分类绑定。
+// 用书名做种子 → 每次构建结果一致；按「洗牌发牌」保证三色均匀、相邻不撞色。
+const PALETTE = ['navy', 'brown', 'green'];
+let seed = 2166136261;
+for (const ch of books.map((b) => b.href).join('|')) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+let state = seed || 1;
+const rand = () => {
+  state ^= state << 13; state >>>= 0;
+  state ^= state >>> 17;
+  state ^= state << 5; state >>>= 0;
+  return state / 4294967296;
+};
+const colors: string[] = [];
+let bag: string[] = [];
+for (let i = 0; i < books.length; i++) {
+  if (!bag.length) {
+    bag = PALETTE.slice();
+    for (let j = bag.length - 1; j > 0; j--) {
+      const k = Math.floor(rand() * (j + 1));
+      [bag[j], bag[k]] = [bag[k], bag[j]];
+    }
+    if (colors.length && bag[bag.length - 1] === colors[colors.length - 1]) {
+      [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+  }
+  colors.push(bag.pop()!);
+}
+---
+<div
+  class="room"
+  data-room
+  data-angle={cfg.angleStep}
+  data-initial={initial}
+>
+  <p class="room-name">{roomLabel}</p>
+
+  <div class="stage" aria-hidden="true">
+    <div class="stage-light"></div>
+    <div class="stage-shadow"></div>
+    <div class="ring" data-ring>
+      {books.map((b, i) => (
+        <div
+          class="slot"
+          data-slot
+          data-index={i}
+          style={`transform:${poses[i].transform};z-index:${poses[i].z}`}
+        >
+          <Book color={colors[i]} eager={i === initial} />
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <aside class="hud" data-hud aria-live="polite">
+    <h1 class="hud-title" data-hud-title></h1>
+    <p class="hud-rule">
+      <span class="rule-orn"></span>
+      <span class="rule-line"></span>
+      <span data-hud-type></span>
+      <span class="rule-sep">·</span>
+      <span data-hud-date></span>
+      <span class="rule-line"></span>
+      <span class="rule-orn"></span>
+    </p>
+    <p class="hud-excerpt" data-hud-excerpt></p>
+    <p class="hud-meta" data-hud-meta></p>
+    <a class="hud-open" data-hud-open href="#">翻开<span class="arrow" aria-hidden="true">→</span></a>
+  </aside>
+
+  <div class="rail" data-rail role="tablist" aria-label="书本导航">
+    {books.slice().reverse().map((b, k) => {
+      const i = books.length - 1 - k;
+      return (
+        <button
+          class="dot"
+          data-dot
+          data-index={i}
+          role="tab"
+          aria-label={b.blank ? '尚未写就' : b.title}
+        />
+      );
+    })}
+  </div>
+
+  <p class="edge-note" data-edge-note></p>
+
+  <div class="swipe" data-hint aria-hidden="true">
+    <p class="swipe-text">
+      <span class="orn"></span><span class="orn-line"></span>
+      <span>滑动探索</span>
+      <span class="orn-line"></span><span class="orn"></span>
+    </p>
+    <span class="chevrons"><i></i><i></i></span>
+  </div>
+
+  <script type="application/json" data-books set:html={JSON.stringify(books)} />
+</div>
+
+<script>
+  import '../../scripts/helix-view';
+</script>
+
+<style is:global>
+  .room {
+    position: relative;
+    height: 100vh;
+    overflow: hidden;
+    touch-action: pan-x;
+  }
+
+  .room-name {
+    position: absolute;
+    top: 92px;
+    left: var(--gutter);
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    z-index: 20;
+  }
+
+  /* ── 书阵：螺旋轴落在画面左下，焦点书在它下方约 0.36 书高处 ── */
+  .stage {
+    position: absolute;
+    inset: 0;
+    /* 自成一个层叠上下文：书再高也压在右侧文字和导航点下面，别挡住阅读 */
+    z-index: 10;
+  }
+  .stage-light {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80%;
+    height: 100%;
+    background: radial-gradient(ellipse 44% 50% at 39% 56%, rgba(255, 214, 150, 0.2) 0%, rgba(255, 214, 150, 0.06) 46%, transparent 70%);
+    pointer-events: none;
+  }
+  .stage-shadow {
+    position: absolute;
+    left: 39%;
+    top: calc(47% + var(--book-h) * 1.02);
+    width: calc(var(--book-h) * 1.2);
+    height: calc(var(--book-h) * 0.16);
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 45%, transparent 72%);
+    pointer-events: none;
+  }
+  .ring {
+    position: absolute;
+    left: 39%;
+    top: 47%;
+    width: 0;
+    height: 0;
+  }
+  .slot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--book-w);
+    height: var(--book-h);
+    cursor: pointer;
+    transition:
+      transform var(--t-switch) var(--ease-out-expo),
+      opacity var(--t-switch) ease,
+      filter var(--t-switch) ease;
+    will-change: transform;
+  }
+  /* 拖拽时必须跟手，关掉过渡 */
+  .room.dragging .slot { transition: none; }
+
+  /* ── 右侧信息区 ── */
+  .hud {
+    position: absolute;
+    right: calc(var(--gutter) + 40px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(340px, 28vw, 440px);
+    z-index: 20;
+    transition: opacity 280ms ease;
+  }
+  .hud-title {
+    font-family: var(--font-serif);
+    font-size: calc(clamp(2.5rem, min(8vh, 4.6vw), 5rem) * var(--hud-scale, 1));
+    font-weight: 600;
+    line-height: 1.18;
+    color: var(--ink);
+    margin-bottom: var(--s5);
+    text-wrap: balance;
+  }
+  /* 「类型 · 日期」装饰分隔线 */
+  .hud-rule {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: var(--s5);
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+  }
+  .rule-line { flex: 1; height: 1px; background: rgba(237, 231, 218, 0.22); }
+  .rule-orn {
+    width: 6px;
+    height: 6px;
+    border: 1px solid rgba(201, 162, 39, 0.8);
+    transform: rotate(45deg);
+    flex: none;
+  }
+  .rule-sep { color: var(--gold); }
+  .hud-excerpt {
+    font-size: var(--fs-body);
+    line-height: 1.9;
+    color: rgba(237, 231, 218, 0.78);
+    margin-bottom: var(--s4);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: calc(var(--fs-body) * 1.9 * 3);
+  }
+  .hud-meta { font-size: var(--fs-meta); color: var(--muted); letter-spacing: 0.08em; margin-bottom: var(--s6); }
+  .hud-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 22px;
+    padding: 14px 30px 14px 36px;
+    border: 1px solid rgba(237, 231, 218, 0.42);
+    color: var(--ink);
+    font-size: var(--fs-body);
+    letter-spacing: 0.3em;
+    transition: border-color var(--t-fast) ease, background var(--t-fast) ease, gap var(--t-fast) ease;
+  }
+  .hud-open .arrow { letter-spacing: 0; font-family: var(--font-sans); }
+  .hud-open:hover {
+    border-color: var(--gold);
+    background: rgba(201, 162, 39, 0.08);
+    gap: 30px;
+  }
+  .hud-open[aria-disabled='true'] { opacity: 0.35; pointer-events: none; }
+
+  /* ── 右缘进度：竖线 + 圆点 ── */
+  .rail {
+    position: absolute;
+    right: 48px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    z-index: 20;
+    padding: 14px 0;
+  }
+  .rail::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: rgba(237, 231, 218, 0.16);
+  }
+  .dot {
+    position: relative;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(237, 231, 218, 0.42);
+    background: var(--void);
+    transition: all var(--t-fast) ease;
+  }
+  .dot:hover { border-color: var(--ink); }
+  .dot[aria-selected='true'] {
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(201, 162, 39, 0.9);
+  }
+
+  .edge-note {
+    position: absolute;
+    top: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: var(--fs-meta);
+    color: var(--gold);
+    opacity: 0;
+    transition: opacity 240ms ease;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .edge-note[data-show='true'] { opacity: 0.85; }
+
+  /* ── 底部「滑动探索」 ── */
+  .swipe {
+    position: absolute;
+    bottom: var(--s5);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .swipe-text {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: var(--fs-meta);
+    color: rgba(237, 231, 218, 0.6);
+    letter-spacing: 0.3em;
+    white-space: nowrap;
+  }
+  .orn-line { width: 56px; height: 1px; background: rgba(237, 231, 218, 0.22); }
+  .orn {
+    width: 7px;
+    height: 7px;
+    border: 1px solid rgba(201, 162, 39, 0.7);
+    transform: rotate(45deg);
+  }
+  .chevrons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: -2px;
+    animation: chev 2s ease-in-out infinite;
+  }
+  .chevrons i {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-right: 1.5px solid rgba(237, 231, 218, 0.7);
+    border-bottom: 1.5px solid rgba(237, 231, 218, 0.7);
+    transform: rotate(45deg) translateY(-4px);
+  }
+  @keyframes chev {
+    0%, 100% { transform: translateY(0); opacity: 0.75; }
+    50% { transform: translateY(4px); opacity: 1; }
+  }
+
+  @media (max-width: 767px) {
+    .room-name { top: 72px; }
+    .ring { left: 50%; top: 27%; }
+    .stage-shadow { left: 50%; top: calc(27% + var(--book-h) * 1.02); width: calc(var(--book-h) * 1.1); }
+    .stage-light { left: -10%; width: 120%; background: radial-gradient(ellipse 50% 40% at 50% 42%, rgba(255, 214, 150, 0.2) 0%, transparent 70%); }
+    .hud {
+      right: var(--gutter);
+      left: var(--gutter);
+      top: auto;
+      bottom: 72px;
+      transform: none;
+      width: auto;
+      text-align: center;
+    }
+    .hud-title { font-size: calc(1.5rem * max(0.78, var(--hud-scale, 1))); margin-bottom: var(--s3); }
+    .hud-rule { margin-bottom: var(--s3); }
+    .hud-excerpt { display: none; min-height: 0; }
+    .hud-meta { margin-bottom: var(--s4); }
+    .hud-open { width: 100%; justify-content: center; }
+    .rail {
+      right: auto; left: 50%;
+      top: auto; bottom: 40px;
+      transform: translateX(-50%);
+      flex-direction: row;
+      padding: 0 14px;
+    }
+    .rail::before { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 1px; }
+    .swipe { bottom: 10px; gap: 4px; }
+    .swipe-text { font-size: var(--fs-tiny); gap: 10px; }
+    .orn-line { width: 32px; }
+    .chevrons { display: none; }
+  }
+</style>

@@ -1,0 +1,53 @@
+/* 阅读页（纸白）。长文在暗底上读久了累，翻开书落到米白纸张是物理直觉。 */
+
+body.paper {
+  background: var(--paper);
+  color: var(--ink-paper);
+  --focus: var(--accent, var(--accent-tech));
+}
+
+.paper-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s4) var(--gutter);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.paper-mark {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.paper-back {
+  font-size: var(--fs-meta);
+  color: var(--muted-paper);
+}
+.paper-back:hover { color: var(--accent); }
+
+/* 顶部阅读进度条，用当前门色 */
+.read-progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  width: calc(var(--progress, 0) * 100%);
+  background: var(--accent);
+  z-index: 40;
+}
+
+.container {
+  max-width: var(--w-container);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.prose-col {
+  max-width: var(--w-prose);
+  margin: 0 auto;
+}

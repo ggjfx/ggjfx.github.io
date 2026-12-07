@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import Dark from '../layouts/Dark.astro';
+import HelixStage, { type BookItem } from '../components/room/HelixStage.astro';
+
+export async function getStaticPaths() {
+  // 生活门已改成杂志页（/life.astro），这里只剩文章书房
+  return [{ params: { room: 'writing' } }];
+}
+const { room } = Astro.params;
+const label = room === 'writing' ? '文章' : '生活';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft && data.room === room))
+  // 时间升序：越新的书在螺旋越上方
+  .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
+
+const cjk = (s: string) => (s.match(/[\u4e00-\u9fff]/g) ?? []).length;
+
+const books: BookItem[] = posts.map((p) => {
+  const words = cjk(p.body ?? '');
+  return {
+    title: p.data.title,
+    type: p.data.type,
+    year: p.data.date.getFullYear(),
+    words,
+    href: `/posts/${p.id}`,
+    date: p.data.date.toISOString().slice(0, 10),
+    excerpt: p.data.excerpt ?? (p.body ?? '').replace(/[#*`>\-]/g, '').slice(0, 80),
+    blank: false,
+  };
+});
+
+// 书架上只放真正写过的书，有多少本就出现多少本
+---
+<Dark title={label} back={{ href: '/', label: '回到门厅' }} lockScroll scene="room">
+  <HelixStage books={books} roomLabel={label} />
+
+  <noscript>
+    <div class="fallback">
+      <h2>{label}</h2>
+      <ul>
+        {posts.map((p) => <li><a href={`/posts/${p.id}`}>{p.data.title}</a></li>)}
+      </ul>
+    </div>
+  </noscript>
+</Dark>
+
+<style>
+  .fallback { padding: 140px var(--gutter) var(--s9); color: var(--ink); }
+  .fallback li { padding: var(--s2) 0; }
+  .fallback a { color: var(--gold); }
+</style>

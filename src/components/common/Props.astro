@@ -1,0 +1,36 @@
+---
+// 门厅与履历墙共用的角落陈设：旧书、蜡烛、皮箱、相框 / 书堆、纸卷、盆栽。
+// 固定在视口两角、压在内容之下；窄屏隐藏。
+---
+<div class="props" aria-hidden="true">
+  <img class="prop prop-left" src="/textures/props-left.webp" alt="" width="760" height="639" decoding="async" />
+  <img class="prop prop-right" src="/textures/props-right.webp" alt="" width="640" height="489" decoding="async" />
+</div>
+
+<style>
+  .props {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .prop {
+    position: absolute;
+    user-select: none;
+    filter: brightness(0.88);
+  }
+  .prop-left {
+    left: -40px;
+    bottom: calc(var(--floor-h) * 0.38);
+    width: clamp(240px, 16vw, 360px);
+  }
+  .prop-right {
+    right: -24px;
+    bottom: calc(var(--floor-h) * 0.42);
+    width: clamp(200px, 13vw, 300px);
+  }
+
+  @media (max-width: 1023px) {
+    .props { display: none; }
+  }
+</style>

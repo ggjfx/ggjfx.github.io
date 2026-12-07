@@ -1,0 +1,105 @@
+---
+import Rule from './Rule.astro';
+
+/**
+ * 册子里的一页。桌面跨页与窄屏单页共用同一份内容。
+ * kind：front-l 扉页 / front-r 说明页 / entry-l 文章左页 / entry-r 文章右页 / end-l 尾页 / end-r 空白尾页 / blank
+ */
+interface Props {
+  p: {
+    kind: string;
+    side: 'l' | 'r';
+    n?: number;
+    e?: {
+      title: string; subtitle: string; kicker: string; date: string; iso: string;
+      excerpt: string; tags: string[]; words: number; href: string; folio: string;
+    };
+  };
+}
+const { p } = Astro.props;
+const e = p.e;
+---
+<div class={`pg pg-${p.side} k-${p.kind}`} data-entry={e ? JSON.stringify(e) : undefined}>
+  <div class="pg-in">
+    {p.kind === 'front-l' && (
+      <>
+        <span class="pg-mark">野记 · 生活册</span>
+        <h1 class="pg-big">生活</h1>
+        <Rule />
+        <p class="pg-verse">一天一页，<br />贴上来就不撕了。</p>
+        <span class="pg-folio">扉页</span>
+        <img class="pg-flower" src="/table/flower.webp" alt="" width="420" height="420" loading="lazy" />
+      </>
+    )}
+
+    {p.kind === 'front-r' && (
+      <>
+        <h2 class="pg-h">这本册子</h2>
+        <Rule />
+        <ul class="pg-tips">
+          <li>左边两枚书签，一枚目录，一枚日历。</li>
+          <li>右下角折起的地方，翻下一页。</li>
+          <li>照片可以拿起来看。</li>
+        </ul>
+        <span class="pg-meta">共 {p.n} 篇</span>
+        <img class="pg-stamp" src="/table/stamp.webp" alt="" width="360" height="360" loading="lazy" />
+      </>
+    )}
+
+    {p.kind === 'entry-l' && e && (
+      <>
+        <span class="pg-date">{e.kicker} · {e.date}</span>
+        <h2 class="pg-title">{e.title}</h2>
+        <Rule />
+        <div class="pg-note">
+          <span class="tape a t-note" aria-hidden="true" />
+          <p>{e.excerpt}</p>
+        </div>
+        <p class="pg-tags">{e.tags.join(' · ')}</p>
+        <a class="pg-read" href={e.href}>读全文 →</a>
+        <span class="pg-folio">{e.folio}</span>
+        <img class="pg-flower" src="/table/flower.webp" alt="" width="420" height="420" loading="lazy" />
+      </>
+    )}
+
+    {p.kind === 'entry-r' && e && (
+      <>
+        <div class="pg-photos">
+          <button type="button" class="obj photo p1" data-pick aria-label={`拿起照片：${e.title}`}>
+            <img src="/table/photo-sea.webp" alt="" width="780" height="780" loading="lazy" />
+            <span class="tape b t-p1a" aria-hidden="true" />
+            <span class="tape c t-p1b" aria-hidden="true" />
+          </button>
+          <button type="button" class="obj photo p2" data-pick aria-label={`拿起照片：${e.title}`}>
+            <img src="/table/photo-rocks.webp" alt="" width="760" height="760" loading="lazy" />
+            <span class="tape a t-p2" aria-hidden="true" />
+          </button>
+        </div>
+        {e.subtitle && <p class="pg-cap">{e.subtitle}</p>}
+        <img class="pg-ticket" src="/table/ticket.webp" alt="" width="560" height="280" loading="lazy" />
+        <span class="tape c t-ticket" aria-hidden="true" />
+        <img class="pg-stamp" src="/table/stamp.webp" alt="" width="360" height="360" loading="lazy" />
+        <span class="pg-count">{e.words} 字</span>
+      </>
+    )}
+
+    {p.kind === 'end-l' && (
+      <>
+        <h2 class="pg-h">就写到这儿</h2>
+        <Rule />
+        <p class="pg-verse">册子还厚，<br />日子慢慢写。</p>
+        <div class="pg-links">
+          <a href="/archive">全部文字</a>
+          <a href="/">回到门厅</a>
+        </div>
+      </>
+    )}
+
+    {p.kind === 'end-r' && (
+      <>
+        <span class="pg-ring" aria-hidden="true" />
+        <span class="pg-folio">野记</span>
+      </>
+    )}
+  </div>
+</div>

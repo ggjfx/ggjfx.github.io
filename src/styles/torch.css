@@ -1,0 +1,53 @@
+/* 手电筒：由 scripts/torch.ts 创建并驱动，无 JS 时这三层都不存在，整面墙正常可见。
+   三层：暖光打在墙上和陈设上（内容之下）、暗幕挖一个洞（内容之上）、洞内一点暖色。 */
+
+.torch-light {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 420px at var(--mx, 50vw) var(--my, 42vh),
+    rgba(255, 216, 150, 0.28) 0%,
+    rgba(255, 205, 130, 0.11) 45%,
+    transparent 72%
+  );
+}
+
+.torch-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--mx, 50vw) var(--my, 42vh),
+    transparent 0,
+    transparent var(--torch-r, 230px),
+    rgba(0, 0, 0, 0.5) calc(var(--torch-r, 230px) * 2),
+    rgba(0, 0, 0, 0.8) calc(var(--torch-r, 230px) * 3.5)
+  );
+  opacity: 0.4;
+  transition: opacity 600ms ease;
+}
+
+.torch-warm {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  background: radial-gradient(
+    circle calc(var(--torch-r, 230px) * 1.3) at var(--mx, 50vw) var(--my, 42vh),
+    rgba(255, 220, 160, 0.09),
+    transparent 70%
+  );
+}
+
+/* 指针在页面上：压暗到最黑，只照亮光斑。
+   刚打开、鼠标移出窗口、触屏：只做柔和压暗，保证内容始终可读。 */
+.torch-live .torch-dark { opacity: 1; }
+.torch-coarse .torch-dark { opacity: 0.5; }
+
+@media (max-width: 767px) {
+  :root { --torch-r: 130px; }
+}

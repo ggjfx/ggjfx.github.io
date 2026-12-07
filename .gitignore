@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.pagefind/
+*.log
+.DS_Store
+.env
+.env.*
+scripts/chars.txt
+scripts/chars-hand.txt
+
+# 本地素材与过程产物，不入库
+shots/
+refs/
+未上传/
+scripts/_*.mjs

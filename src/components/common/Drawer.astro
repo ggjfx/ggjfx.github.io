@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content';
+import { doors } from '../../data/site';
+
+const latest = (await getCollection('posts', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())[0];
+---
+<nav class="drawer" data-drawer data-open="false" aria-label="全站导航">
+  <button class="icon-btn drawer-close" data-drawer-close aria-label="关闭菜单">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M4 4l12 12M16 4L4 16" />
+    </svg>
+  </button>
+  {doors.map((d) => <a href={d.href}>{d.label}</a>)}
+  <div class="drawer-sub">
+    {latest && <a href={`/posts/${latest.id}`}>最近：《{latest.data.title}》</a>}
+    <a href="/archive">归档</a>
+    <a href="/search">搜索</a>
+  </div>
+</nav>
+
+<script>
+  const drawer = document.querySelector<HTMLElement>('[data-drawer]');
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-drawer-open]');
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-drawer-close]');
+
+  function set(open: boolean) {
+    if (!drawer) return;
+    drawer.dataset.open = String(open);
+    openBtn?.setAttribute('aria-expanded', String(open));
+    if (open) drawer.querySelector<HTMLAnchorElement>('a')?.focus();
+    else openBtn?.focus();
+  }
+
+  openBtn?.addEventListener('click', () => set(true));
+  closeBtn?.addEventListener('click', () => set(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer?.dataset.open === 'true') set(false);
+  });
+</script>

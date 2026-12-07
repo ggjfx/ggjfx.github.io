@@ -1,0 +1,109 @@
+---
+import { getCollection } from 'astro:content';
+import Dark from '../layouts/Dark.astro';
+import Door from '../components/hall/Door.astro';
+import { site, doors } from '../data/site';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<Dark scene="hall">
+  <main class="hall">
+    <p class="slogan">{site.slogan}</p>
+
+    <div class="doors">
+      {doors.map((d, i) => <Door door={d} index={i} />)}
+    </div>
+
+    <div class="floor-zone">
+      <a class="hint" href="/archive">探索更多<span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </main>
+
+  {/* 爬虫与禁 JS 用户看到的完整列表 */}
+  <noscript>
+    <div class="fallback">
+      <h2>全部文章</h2>
+      <ul>
+        {posts.map((p) => (
+          <li><a href={`/posts/${p.id}`}>{p.data.title}</a></li>
+        ))}
+      </ul>
+    </div>
+  </noscript>
+
+  <script>
+    import '../scripts/hall';
+  </script>
+</Dark>
+
+<style>
+  .hall {
+    position: relative;
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: 1fr auto var(--floor-h);
+    justify-items: center;
+    padding-top: 84px;
+    overflow: hidden;
+  }
+
+  .slogan {
+    align-self: start;
+    margin-top: clamp(12px, 4vh, 48px);
+    font-family: var(--font-serif);
+    font-size: clamp(1.3rem, 2.4vw, 2.25rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+    text-align: center;
+  }
+
+  .doors {
+    display: flex;
+    gap: var(--door-gap);
+    align-items: flex-end;
+  }
+
+  .floor-zone {
+    width: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-serif);
+    font-size: var(--fs-small);
+    letter-spacing: 0.32em;
+    text-indent: 0.32em;
+    color: rgba(237, 231, 218, 0.66);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 0, 0, 0.6);
+    transition: color var(--t-fast) ease;
+  }
+  .hint:hover { color: var(--ink); }
+  .hint .arrow { font-family: var(--font-sans); letter-spacing: 0; }
+
+  .fallback {
+    padding: var(--s8) var(--gutter);
+    color: var(--ink);
+  }
+  .fallback li { padding: var(--s2) 0; }
+  .fallback a { color: var(--gold); }
+
+  @media (max-width: 767px) {
+    .hall {
+      padding-top: 76px;
+      grid-template-rows: auto auto var(--floor-h);
+    }
+    .slogan { margin: var(--s5) 0 var(--s6); }
+    .doors {
+      flex-direction: column;
+      align-items: center;
+      gap: 96px;
+      margin-top: 84px;
+    }
+  }
+</style>

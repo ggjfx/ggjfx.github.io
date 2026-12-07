@@ -1,0 +1,121 @@
+---
+import { getCollection, render } from 'astro:content';
+import '../../styles/base.css';
+import '../../styles/paper.css';
+import { site, paperAccent, typeLabel } from '../../data/site';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  return posts.map((p) => ({ params: { slug: p.id }, props: { post: p } }));
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+const accent = paperAccent[post.data.type];
+const backHref = `/${post.data.room}`;
+const backLabel = post.data.room === 'writing' ? '回到文章书房' : '回到生活书房';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{post.data.title} · {site.name}</title>
+    <meta name="description" content={post.data.excerpt ?? site.description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="paper" style={`--accent:${accent}`}>
+    <div class="read-progress" data-progress></div>
+    <div class="paper-topbar">
+      <a href="/" class="paper-mark">{site.name}</a>
+      <a href={backHref} class="paper-back">← {backLabel}</a>
+    </div>
+    <article class="container" style="padding-top:var(--s8);padding-bottom:var(--s9)">
+      <div class="prose-col">
+        <p style="color:var(--accent);font-size:var(--fs-meta);letter-spacing:.16em">
+          {typeLabel[post.data.type]}
+        </p>
+        <h1 style="font-size:var(--fs-h1);margin:var(--s3) 0">{post.data.title}</h1>
+        {post.data.subtitle && (
+          <p style="color:var(--muted-paper);font-size:var(--fs-small)">{post.data.subtitle}</p>
+        )}
+        <div class="body">
+          <Content />
+        </div>
+      </div>
+    </article>
+    <script>
+      const bar = document.querySelector<HTMLElement>('[data-progress]');
+      let ticking = false;
+      addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const h = document.documentElement.scrollHeight - innerHeight;
+          bar?.style.setProperty('--progress', String(h > 0 ? scrollY / h : 0));
+          ticking = false;
+        });
+      }, { passive: true });
+    </script>
+  </body>
+</html>
+
+<style>
+  .body { margin-top: var(--s7); }
+  .body :global(h2) { font-size: var(--fs-h2); margin: var(--s8) 0 var(--s5); }
+  .body :global(h3) { font-size: var(--fs-h3); margin: var(--s7) 0 var(--s4); }
+  .body :global(h4) { font-size: var(--fs-card); margin: var(--s6) 0 var(--s3); font-weight: 600; }
+  .body :global(p) { margin-bottom: var(--s5); }
+  .body :global(strong) { font-weight: 600; }
+  .body :global(blockquote) {
+    margin: var(--s6) 0;
+    padding: var(--s4) var(--s5);
+    border-left: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+    color: var(--muted-paper);
+  }
+  .body :global(blockquote p:last-child) { margin-bottom: 0; }
+  .body :global(:not(pre) > code) {
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink-paper) 4%, transparent);
+    font-size: 0.9em;
+  }
+  .body :global(pre) {
+    padding: var(--s5);
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    margin: var(--s6) 0;
+  }
+  .body :global(table) { width: 100%; border-collapse: collapse; margin: var(--s6) 0; font-size: var(--fs-small); }
+  .body :global(th), .body :global(td) { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); text-align: left; }
+  .body :global(th) { border-bottom: 1px solid var(--ink-paper); font-weight: 500; }
+  .body :global(ul) { list-style: disc; padding-left: var(--s5); margin-bottom: var(--s5); }
+  .body :global(ol) { list-style: decimal; padding-left: var(--s5); margin-bottom: var(--s5); }
+  .body :global(li) { margin-bottom: var(--s2); }
+  .body :global(a) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* 稿子里自带的行内标签：现象 / 根源 / 解决 / 教训 */
+  .body :global(.lb) {
+    display: inline-block;
+    margin: var(--s4) 0 var(--s2);
+    padding: 2px var(--s3);
+    font-size: var(--fs-tiny);
+    letter-spacing: 0.14em;
+    color: #fff;
+  }
+  .body :global(.lb-red) { background: #a33a2a; }
+  .body :global(.lb-orange) { background: #9a5314; }
+  .body :global(.lb-green) { background: #4a6b4f; }
+  .body :global(.lb-blue) { background: #2c4a7c; }
+  .body :global(.c-red) { color: #a33a2a; }
+  .body :global(.c-orange) { color: #9a5314; font-weight: 600; }
+  .body :global(.c-green) { color: #4a6b4f; font-weight: 600; }
+  .body :global(.keep) {
+    margin: var(--s5) 0;
+    padding: var(--s4) var(--s5);
+    border: 1px dashed var(--line);
+    background: color-mix(in srgb, var(--ink-paper) 3%, transparent);
+  }
+</style>

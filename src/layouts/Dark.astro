@@ -1,0 +1,48 @@
+---
+import '../styles/base.css';
+import '../styles/dark.css';
+import Scene from '../components/common/Scene.astro';
+import TopBar from '../components/common/TopBar.astro';
+import Drawer from '../components/common/Drawer.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  back?: { href: string; label: string };
+  /** 门厅不锁滚动，书房要锁 */
+  lockScroll?: boolean;
+  /** 场景变体：hall 提亮报纸墙与顶光；table 换成俯视旧木桌面 */
+  scene?: 'hall' | 'room' | 'table';
+  /** 额外挂在 body 上的类 */
+  bodyClass?: string;
+}
+const { title, description = site.description, back, lockScroll = false, scene, bodyClass: extra } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : site.name;
+const bodyClass = ['dark', scene ? `scene-${scene}` : '', lockScroll ? 'lock-scroll' : '', extra ?? ''].filter(Boolean).join(' ');
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/serif-0.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sans-0.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class={bodyClass}>
+    <Scene />
+    <TopBar back={back} />
+    <Drawer />
+    <div class="scene-content">
+      <slot />
+    </div>
+    <div class="page-veil" data-veil aria-hidden="true"></div>
+  </body>
+</html>
+
+<style is:global>
+  body.lock-scroll { overflow: hidden; height: 100vh; }
+</style>

@@ -1,0 +1,278 @@
+---
+import type { Door } from '../../data/site';
+interface Props { door: Door; index: number }
+const { door, index } = Astro.props;
+---
+<a
+  class="door-unit"
+  href={door.href}
+  data-door
+  style={`--light:${door.light}`}
+  aria-label={`${door.label}，推门进入`}
+>
+  {/* 木牌：钉在门楣上方的墙上，字是真实文字 */}
+  <span class="plaque" aria-hidden="true">
+    <img src="/hall2/plaque.webp" width="1100" height="305" alt="" loading={index === 1 ? 'eager' : 'lazy'} decoding="async" />
+    <span class="plaque-label">{door.label}</span>
+  </span>
+
+  <span class="frame">
+    <span class="wall-wash" aria-hidden="true"></span>
+    {/* 旧木门框（框内本身是漆黑门洞）+ 室内暖光 */}
+    <img class="casing" src="/hall2/frame-a.webp" width="960" height="1643" alt="" draggable="false" loading={index === 1 ? 'eager' : 'lazy'} decoding="async" />
+    <span class="interior" aria-hidden="true"></span>
+    <span class="gap-light" aria-hidden="true"></span>
+
+    {/* 半开的门扇：绕左侧合页内旋 */}
+    <span class="stage" aria-hidden="true">
+      <img class="leaf" src="/hall2/leaf.webp" width="900" height="1721" alt="" draggable="false" loading={index === 1 ? 'eager' : 'lazy'} decoding="async" />
+    </span>
+    <span class="leaf-shade" aria-hidden="true"></span>
+
+    {/* 地板上的倒影与门缝光斑 */}
+    <span class="reflection" aria-hidden="true"><img src="/hall2/frame-a.webp" width="960" height="1643" alt="" loading="lazy" decoding="async" /></span>
+    <span class="floor-glow" aria-hidden="true"></span>
+  </span>
+</a>
+
+<style>
+  .door-unit {
+    position: relative;
+    display: block;
+    width: var(--door-w);
+  }
+
+  /* ── 木牌 ── */
+  .plaque {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + clamp(10px, 2.4vh, 26px));
+    width: 82%;
+    transform: translateX(-50%);
+    z-index: 4;
+    filter: drop-shadow(0 7px 11px rgba(0, 0, 0, 0.72));
+  }
+  .plaque img { display: block; width: 100%; height: auto; filter: brightness(0.88) saturate(0.95); }
+  /* 两颗小铜钉 */
+  .plaque::before,
+  .plaque::after {
+    content: '';
+    position: absolute;
+    top: 14%;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e6cf94, #6b5220 70%, #2b1f0a);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  }
+  .plaque::before { left: 5.5%; }
+  .plaque::after { right: 5.5%; }
+
+  /* 刻字：深棕压进木头，底部一道浅高光 */
+  .plaque-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-serif);
+    font-size: calc(var(--door-w) * 0.108);
+    font-weight: 600;
+    letter-spacing: 0.26em;
+    text-indent: 0.26em;
+    line-height: 1;
+    white-space: nowrap;
+    color: #3a2410;
+    text-shadow: 0 1px 0 rgba(255, 235, 190, 0.45), 0 -1px 1px rgba(40, 22, 6, 0.5);
+    opacity: 0.88;
+  }
+
+  /* ── 门 ── */
+  .frame {
+    position: relative;
+    display: block;
+    width: 100%;
+    z-index: 1;
+  }
+  /* 门里那间屋的灯光从门缝洇一点到门厅这面墙上 */
+  .wall-wash {
+    position: absolute;
+    inset: -14% -18% -2%;
+    z-index: -1;
+    background: radial-gradient(
+      ellipse 40% 46% at 50% 50%,
+      color-mix(in srgb, var(--light) 18%, transparent) 0%,
+      color-mix(in srgb, var(--light) 6%, transparent) 44%,
+      transparent 70%
+    );
+    filter: blur(22px);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .casing {
+    display: block;
+    width: 100%;
+    height: auto;
+    position: relative;
+    z-index: 1;
+    /* 门框从墙上凸出来，在墙面留一道软影；色相压到和门扇同一支旧棕 */
+    filter: saturate(0.58) brightness(0.84) drop-shadow(0 14px 30px rgba(0, 0, 0, 0.62)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5));
+    transition: filter var(--t-hover) ease;
+  }
+
+  /* 门洞内的房间：极暗，靠门缝一侧透出被照亮的暖光 */
+  .interior {
+    position: absolute;
+    left: 6.25%;
+    right: 14.17%;
+    top: 1.7%;
+    bottom: 0;
+    z-index: 2;
+    background:
+      radial-gradient(ellipse 70% 55% at 82% 46%, color-mix(in srgb, var(--light) 26%, transparent), transparent 72%),
+      radial-gradient(ellipse 90% 80% at 20% 40%, rgba(30, 18, 10, 0.9), transparent 70%),
+      linear-gradient(90deg, #0a0705 0%, #100b07 62%, #1a120b 100%);
+  }
+
+  /* 门缝：门扇自由边到右门套之间透出的室内光。宽软的一层染色 + 中间一条热芯 */
+  .gap-light {
+    position: absolute;
+    left: 71%;
+    width: 15.3%;
+    top: 1.9%;
+    bottom: 0.4%;
+    z-index: 3;
+    background:
+      radial-gradient(ellipse 58% 130% at 32% 52%, color-mix(in srgb, var(--light) 62%, transparent) 0%, transparent 74%),
+      linear-gradient(
+        90deg,
+        transparent 2%,
+        color-mix(in srgb, var(--light) 45%, transparent) 18%,
+        rgba(255, 241, 218, 0.92) 40%,
+        color-mix(in srgb, var(--light) 58%, #fff) 64%,
+        transparent 92%
+      );
+    filter: blur(6px) saturate(1.15);
+    opacity: 0.9;
+    /* 上沿被门楣挡、下沿落在地上，只有中段最亮 */
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 70%, rgba(0, 0, 0, 0.55) 92%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 70%, rgba(0, 0, 0, 0.55) 92%, transparent 100%);
+    transition: opacity var(--t-hover) ease, filter var(--t-hover) ease;
+    pointer-events: none;
+  }
+  /* 门缝里最亮的那道线 */
+  .gap-light::after {
+    content: '';
+    position: absolute;
+    left: 24%;
+    top: 0;
+    bottom: 0;
+    width: 30%;
+    background: linear-gradient(180deg, transparent 0%, rgba(255, 248, 232, 0.9) 18%, rgba(255, 250, 236, 1) 58%, transparent 96%);
+    filter: blur(2.5px);
+    transition: opacity 320ms ease;
+  }
+
+  /* ── 半开门扇：绕左侧合页内旋，露出约 14% 宽的门缝 ── */
+  .stage {
+    position: absolute;
+    left: 6.25%;
+    top: 1.7%;
+    width: 87.9%;
+    height: 98.2%;
+    z-index: 4;
+    perspective: 1150px;
+    perspective-origin: 26% 50%;
+  }
+  .leaf {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    transform-origin: 0% 50%;
+    transform: rotateY(42deg);
+    transition: transform var(--t-door) var(--ease-out-expo), filter var(--t-hover) ease;
+    filter: brightness(0.8) contrast(1.06) saturate(0.95);
+    box-shadow: 3px 0 10px rgba(0, 0, 0, 0.5);
+    will-change: transform;
+  }
+
+  /* 门扇内侧贴近合页处的暗部，让门有厚度 */
+  .leaf-shade {
+    position: absolute;
+    left: 71.3%;
+    top: 2%;
+    width: 6%;
+    height: 96%;
+    z-index: 5;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 100%);
+    filter: blur(4px);
+    pointer-events: none;
+  }
+
+  /* 地板倒影：框体倒置、渐隐 */
+  .reflection {
+    position: absolute;
+    top: 96%;
+    left: 0;
+    right: 0;
+    height: calc(var(--door-h) * 0.38);
+    overflow: hidden;
+    transform: scaleY(-1);
+    opacity: 0.14;
+    filter: blur(1.5px) brightness(0.6);
+    pointer-events: none;
+    z-index: 0;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 76%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 76%);
+  }
+  .reflection img { display: block; width: 100%; height: auto; }
+
+  /* 门缝光落到地板上的彩色光斑 */
+  .floor-glow {
+    position: absolute;
+    top: 96%;
+    left: 50%;
+    width: 138%;
+    height: calc(var(--floor-h) * 0.9);
+    transform: translateX(-50%);
+    z-index: 0;
+    background: radial-gradient(
+      ellipse at 50% 0%,
+      var(--light) 0%,
+      color-mix(in srgb, var(--light) 40%, transparent) 40%,
+      transparent 74%
+    );
+    filter: blur(15px);
+    opacity: 0.4;
+    pointer-events: none;
+    transition: opacity var(--t-hover) ease;
+  }
+
+  /* hover / 键盘焦点：门再开一点，光更亮 */
+  .door-unit:hover .leaf,
+  .door-unit:focus-visible .leaf {
+    transform: rotateY(49deg);
+    filter: brightness(0.94) contrast(1.06) saturate(1);
+  }
+  .door-unit:hover .casing,
+  .door-unit:focus-visible .casing {
+    filter: saturate(0.58) brightness(0.92) drop-shadow(0 14px 30px rgba(0, 0, 0, 0.62)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5));
+  }
+  .door-unit:hover .gap-light,
+  .door-unit:focus-visible .gap-light { opacity: 1; filter: blur(9px) saturate(1.15); }
+  .door-unit:hover .floor-glow,
+  .door-unit:focus-visible .floor-glow { opacity: 0.72; }
+  .door-unit:hover .leaf-shade,
+  .door-unit:focus-visible .leaf-shade { opacity: 0.6; }
+
+  /* 点击：门被推开，光涌出来（hall.ts 控制） */
+  .door-unit.is-opening .leaf { transform: rotateY(86deg); transition-duration: 620ms; }
+  .door-unit.is-opening .gap-light { opacity: 1; filter: blur(12px) saturate(1.2); }
+  .door-unit.is-opening .floor-glow { opacity: 0.95; }
+  .door-unit.is-opening .leaf-shade { opacity: 0; }
+
+  @media (max-width: 767px) {
+    .reflection { display: none; }
+    .plaque { width: 76%; }
+  }
+</style>
