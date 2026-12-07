@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://placeholder.example/sitemap-index.xml
+Sitemap: https://ggjfx.github.io/sitemap-index.xml
